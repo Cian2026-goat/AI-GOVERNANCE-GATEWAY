@@ -1,0 +1,50 @@
+# Example policy file (design draft, not yet consumed by any code).
+# Evaluation order is fixed. The most restrictive decision wins:
+#   BLOCK > REQUIRE_APPROVAL > REDACT > ALLOW
+version: 1
+
+# Anything not matched by a rule is blocked.
+default_decision: BLOCK
+
+routes:
+  - match: /v1/chat/completions
+    mode: enforce          # enforce | shadow (shadow logs decisions without blocking)
+    on_internal_error: BLOCK
+
+egress:
+  allowed_hosts:
+    - api.example-llm-provider.com
+
+limits:
+  max_request_bytes: 262144
+  max_messages: 64
+  rate_per_client_per_minute: 60
+  upstream_timeout_seconds: 30
+
+rules:
+  - id: pii-email
+    detect: email
+    action: REDACT
+
+  - id: pii-credit-card
+    detect: credit_card      # regex + Luhn validation
+    action: REDACT
+
+  - id: pii-iban
+    detect: iban             # regex + checksum validation
+    action: REDACT
+
+  - id: secret-api-key
+    detect: api_key
+    action: BLOCK
+
+  - id: injection-high-confidence
+    detect: prompt_injection
+    min_score: 0.8
+    action: BLOCK
+
+  - id: injection-untrusted-source
+    detect: prompt_injection
+    source_trust: untrusted  # e.g. retrieved documents, tool output
+    min_score: 0.5
+    action: BLOCK

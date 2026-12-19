@@ -1,0 +1,77 @@
+# Threat Model
+
+- **Status:** Draft v0.1 (design phase, nothing implemented yet)
+- **Last updated:** 2026-12-19
+- **Method:** asset and trust-boundary analysis with STRIDE categories
+
+Every threat is linked to a control and to a test. A row marked *Planned* means the control and test are designed but not yet written. This table is the traceability backbone of the project: a control without a test, or a test without a threat, is a defect.
+
+## 1. Scope
+
+In scope: the gateway process, its policy file, its audit log, its signing keys, and the data it handles between clients and upstream LLM providers.
+
+Out of scope: the LLM providers themselves, the client applications, the host operating system and network, and enterprise IAM. The gateway assumes it is deployed behind TLS and a hardened network perimeter.
+
+## 2. Assets
+
+| ID | Asset | Why it matters |
+| --- | --- | --- |
+| A1 | Request and response content | May contain PII, secrets, confidential documents |
+| A2 | Upstream provider credentials | Allow spending and data access at the provider |
+| A3 | Audit log | Evidence of what was decided and why |
+| A4 | Log signing key | Compromise allows forged checkpoints |
+| A5 | Policy file | Controls every decision; tampering disables protection |
+| A6 | Client API credentials | Identify and authorise callers |
+| A7 | Gateway availability | Fail-closed makes the gateway a single point of failure |
+
+## 3. Actors
+
+| Actor | Capability assumed |
+| --- | --- |
+| Malicious end user | Crafts prompts, attempts injection and encoding bypass |
+| Contaminated content | Documents, web pages or tool output carrying indirect injection |
+| Compromised client | Valid credentials, hostile behaviour, high request volume |
+| Insider with log access | Can read or modify stored log files |
+| Network attacker | Can observe or alter traffic outside TLS assumptions |
+| Compromised gateway host | Full control of the process (see residual risks) |
+
+## 4. Trust boundaries
+
+1. **Client to gateway:** untrusted input. Authenticate and validate everything.
+2. **Gateway to upstream provider:** data leaves the organisation. Only policy-approved content crosses, to allowlisted hosts.
+3. **Gateway to log storage:** the log must be verifiable even if storage is later tampered with.
+4. **Content sources inside a request** (user, retrieved document, tool output) carry different trust levels, even though the model sees them in one context.
+
+## 5. Threats, controls and tests
+
+| ID | Threat | STRIDE | Control | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| T1 | PII or secrets sent to the provider | Information disclosure | Detection with validation, redaction, `BLOCK` on secrets | Synthetic corpus: no known PII reaches the mock upstream | Planned |
+| T2 | Detection bypass by encoding (base64, homoglyphs, zero-width characters, fragmentation) | Information disclosure | Normalisation before detection | Encoded variants of each corpus item are still detected | Planned |
+| T3 | Direct prompt injection | Tampering | Injection detection, policy `BLOCK` | Attack set by family, regression score tracked in CI | Planned |
+| T4 | Indirect injection via documents or tool output | Tampering | Per-source trust labelling, stricter thresholds on untrusted sources | Untrusted-source payloads blocked at lower threshold | Planned |
+| T5 | A filter or engine fails and traffic passes unchecked | Elevation of privilege | Fail-closed default ([ADR 0001](docs/adr/0001-fail-closed-by-default.md)) | Fault injection: kill each detector, request must be blocked | Planned |
+| T6 | Oversized or abusive requests exhaust the service | Denial of service | Size and schema limits, rate limits, bounded timeouts | Over-limit and burst tests: rejected, service stays responsive | Planned |
+| T7 | Log modified, deleted or reordered after the fact | Tampering, repudiation | Hash chain and signed checkpoints ([ADR 0002](docs/adr/0002-hash-chained-signed-audit-log.md)) | Mutate, delete and reorder entries: `verify-log` fails and reports the first bad entry | Planned |
+| T8 | Log leaks the sensitive data it should protect | Information disclosure | No content in log ([ADR 0005](docs/adr/0005-no-sensitive-content-in-audit-log.md)) | Scan the log after the full test suite for corpus PII: none found | Planned |
+| T9 | Request sent to an unauthorised host | Information disclosure | Egress allowlist | Request to a non-allowlisted host is refused | Planned |
+| T10 | Unauthenticated or spoofed client | Spoofing | Mandatory authentication, per-client identity in every log entry | Missing or invalid credentials return 401 and are logged | Planned |
+| T11 | Malformed policy file weakens protection | Tampering | Schema validation at start-up, refuse to start if invalid, `default_decision: BLOCK` | Invalid policy files prevent start-up | Planned |
+| T12 | Signing key stolen, forged checkpoints | Spoofing, tampering | Key kept out of the repo and image, rotation, key ID in each checkpoint, external publication | Rotation test; verification succeeds with public key only | Planned |
+| T13 | Gateway availability lost because of fail-closed | Denial of service | Per-route failure policy, circuit breaker, shadow mode for rollout | Upstream outage test: documented behaviour per route | Planned |
+
+## 6. Residual risks and known limitations
+
+These risks are accepted or only partly mitigated. They are listed so that users can decide whether the gateway fits their context.
+
+- **Semantic bypass.** Detection is heuristic. A novel phrasing, a paraphrased secret, or PII described rather than written can evade it. There is no 100 % guarantee.
+- **Instruction/data separation.** The model receives all content in one context. The gateway can label and restrict, not enforce separation.
+- **Tail truncation and full rewrite of the log.** A hash chain alone does not detect removal of the latest entries or a complete rebuild by someone holding the signing key. External publication of checkpoints is required to cover this.
+- **Compromised gateway host.** An attacker controlling the process sees plaintext traffic and can sign forged entries. The gateway reduces blast radius (non-root, no secrets in image) but cannot defend against full host compromise.
+- **Tool and action control.** In v1 the gateway sees tool-call requests in model output but does not execute tools. Real enforcement needs the gateway on the execution path, which is planned for v1.0.
+- **Streaming responses.** Response filtering in streaming mode is deferred to v2 because incremental filtering conflicts with fail-closed semantics.
+- **Language coverage.** Detection quality outside French and English is unmeasured and likely weaker.
+
+## 7. Maintenance
+
+Update this file in the same pull request as any change that adds, removes or weakens a control. Reassess the model before each minor release.
