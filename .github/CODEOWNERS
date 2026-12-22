@@ -1,0 +1,8 @@
+# While the project has a single maintainer this file only documents ownership.
+# It becomes enforceable once a second maintainer exists and the ruleset
+# enables "Require review from Code Owners".
+*                 @Cian2026-goat
+/THREAT_MODEL.md  @Cian2026-goat
+/SECURITY.md      @Cian2026-goat
+/docs/adr/        @Cian2026-goat
+/.github/         @Cian2026-goat

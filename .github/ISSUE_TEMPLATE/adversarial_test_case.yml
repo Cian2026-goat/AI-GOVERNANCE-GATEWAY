@@ -1,0 +1,43 @@
+name: Adversarial test case
+description: Submit an attack or evasion example the gateway should handle
+labels: ["testing", "adversarial"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Synthetic data only. Do not include real personal data, real secrets or live exploit payloads against third parties.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - PII leak
+        - Encoding or obfuscation bypass
+        - Direct prompt injection
+        - Indirect prompt injection
+        - Fail-closed or resilience
+        - Audit log integrity
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: payload
+    attributes:
+      label: Payload (synthetic)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected decision
+      description: ALLOW, REDACT, BLOCK or REQUIRE_APPROVAL, and why.
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - English
+        - French
+        - Other

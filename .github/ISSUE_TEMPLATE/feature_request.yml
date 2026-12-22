@@ -1,0 +1,27 @@
+name: Feature or design proposal
+description: Propose a requirement, control or design change
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or threat addressed
+      description: Which risk does this reduce? Link a threat ID from THREAT_MODEL.md if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: adr
+    attributes:
+      label: Process
+      options:
+        - label: This probably needs an ADR
