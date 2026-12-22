@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docs-hygiene:
+    name: Docs hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Required files exist
+        run: |
+          for f in README.md LICENSE SECURITY.md CONTRIBUTING.md THREAT_MODEL.md policies.example.yaml docs/adr/README.md; do
+            test -f "$f" || { echo "::error::missing $f"; exit 1; }
+          done
+
+      - name: No unfilled placeholders
+        run: |
+          if grep -rnE '\[YOUR NAME\]|\[SECURITY CONTACT EMAIL\]' --include='*.md' --include=LICENSE .; then
+            echo "::error::unfilled placeholder found"; exit 1
+          fi
+
+      - name: No personal email addresses committed
+        run: |
+          if grep -rnEi '[A-Za-z0-9._%+-]+@(gmail|yahoo|hotmail|outlook)\.[a-z]+' --exclude-dir=.git .; then
+            echo "::error::personal email address found"; exit 1
+          fi
+
+      - name: Every ADR is listed in the index
+        run: |
+          for f in docs/adr/0*.md; do
+            grep -q "$(basename "$f")" docs/adr/README.md || { echo "::error::$f missing from docs/adr/README.md"; exit 1; }
+          done
+
+      - name: Example policy is valid YAML
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -c "import yaml; yaml.safe_load(open('policies.example.yaml'))"
