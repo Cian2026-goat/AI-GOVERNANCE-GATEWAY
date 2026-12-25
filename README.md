@@ -53,7 +53,7 @@ See [THREAT_MODEL.md](THREAT_MODEL.md) for the full analysis.
 
 | Version | Scope | Status |
 | --- | --- | --- |
-| v0.1 | Auth, policy engine, PII detection and redaction, chained and signed audit log, `verify-log` CLI, base tests | Not started |
+| v0.1 | Auth, policy engine, PII detection and redaction, chained and signed audit log, `verify-log` CLI, base tests | In progress (policy engine core) |
 | v0.2 | Response filtering, shadow mode, evaluation dataset, published benchmarks | Planned |
 | v0.3 | External checkpoint anchoring, key rotation, extended multilingual detection | Planned |
 | v1.0 | Tool gate, human approval, MCP integration, external security review | Planned |
@@ -67,9 +67,13 @@ See [THREAT_MODEL.md](THREAT_MODEL.md) for the full analysis.
 ├── SECURITY.md
 ├── CONTRIBUTING.md
 ├── LICENSE
+├── go.mod
 ├── policies.example.yaml
-└── docs/
-    └── adr/          Architecture Decision Records
+├── internal/
+│   └── policy/       Policy engine (pure function, ADR 0004)
+├── docs/
+│   └── adr/          Architecture Decision Records
+└── .github/          Issue forms, PR template, CI, Dependabot
 ```
 
 ## Documentation

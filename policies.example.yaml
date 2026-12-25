@@ -3,8 +3,9 @@
 #   BLOCK > REQUIRE_APPROVAL > REDACT > ALLOW
 version: 1
 
-# Anything not matched by a rule is blocked.
-default_decision: BLOCK
+# Decision when no rule matches (content only). Internal failures are always
+# BLOCK regardless of this setting (see docs/adr/0006).
+default_decision: ALLOW
 
 routes:
   - match: /v1/chat/completions

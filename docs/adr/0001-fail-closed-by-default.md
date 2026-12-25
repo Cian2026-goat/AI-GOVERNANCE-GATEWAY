@@ -1,6 +1,6 @@
 # ADR 0001: Fail-closed by default
 
-- **Status:** Accepted
+- **Status:** Accepted (clarified by [ADR 0006](0006-default-decision-versus-failure-behaviour.md))
 - **Date:** 2026-12-19
 
 ## Context

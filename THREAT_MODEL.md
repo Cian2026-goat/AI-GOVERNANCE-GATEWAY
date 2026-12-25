@@ -56,7 +56,7 @@ Out of scope: the LLM providers themselves, the client applications, the host op
 | T8 | Log leaks the sensitive data it should protect | Information disclosure | No content in log ([ADR 0005](docs/adr/0005-no-sensitive-content-in-audit-log.md)) | Scan the log after the full test suite for corpus PII: none found | Planned |
 | T9 | Request sent to an unauthorised host | Information disclosure | Egress allowlist | Request to a non-allowlisted host is refused | Planned |
 | T10 | Unauthenticated or spoofed client | Spoofing | Mandatory authentication, per-client identity in every log entry | Missing or invalid credentials return 401 and are logged | Planned |
-| T11 | Malformed policy file weakens protection | Tampering | Schema validation at start-up, refuse to start if invalid, `default_decision: BLOCK` | Invalid policy files prevent start-up | Planned |
+| T11 | Malformed policy file weakens protection | Tampering | Schema validation at start-up, refuse to start if invalid, failures always block ([ADR 0006](docs/adr/0006-default-decision-versus-failure-behaviour.md)) | Invalid policy files prevent start-up | Planned |
 | T12 | Signing key stolen, forged checkpoints | Spoofing, tampering | Key kept out of the repo and image, rotation, key ID in each checkpoint, external publication | Rotation test; verification succeeds with public key only | Planned |
 | T13 | Gateway availability lost because of fail-closed | Denial of service | Per-route failure policy, circuit breaker, shadow mode for rollout | Upstream outage test: documented behaviour per route | Planned |
 
