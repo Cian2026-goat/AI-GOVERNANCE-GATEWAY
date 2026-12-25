@@ -22,3 +22,15 @@ Thank you for your interest. The project is in an early design phase, so the mos
 2. Fork, create a branch from `main`, make focused commits.
 3. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
 4. Open a pull request describing the change and the threat or requirement it relates to.
+
+## Development
+
+The gateway is written in Go ([ADR 0003](docs/adr/0003-implementation-language.md)). You need a recent stable Go toolchain.
+
+```
+gofmt -l .              # must print nothing
+go vet ./...
+go test -race ./...
+```
+
+Keep the standard library as the default. A new third-party dependency needs a short justification in the pull request, because each one enlarges the supply chain of a security tool.

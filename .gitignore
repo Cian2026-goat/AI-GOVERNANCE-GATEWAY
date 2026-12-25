@@ -1,17 +1,10 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
-build/
-dist/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.hypothesis/
-.coverage
-htmlcov/
+# Go
+/bin/
+*.exe
+*.test
+*.out
+coverage.out
+vendor/
 
 # Secrets and keys: never commit these
 .env

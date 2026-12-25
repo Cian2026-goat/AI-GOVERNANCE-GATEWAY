@@ -12,11 +12,12 @@ An ADR records one significant technical decision: its context, the alternatives
 
 | ADR | Title | Status |
 | --- | --- | --- |
-| [0001](0001-fail-closed-by-default.md) | Fail-closed by default | Accepted |
+| [0001](0001-fail-closed-by-default.md) | Fail-closed by default | Accepted (clarified by 0006) |
 | [0002](0002-hash-chained-signed-audit-log.md) | Hash-chained, signed audit log | Accepted |
-| [0003](0003-implementation-language.md) | Implementation language | Proposed |
-| [0004](0004-declarative-policy-engine.md) | Declarative policy as a pure function | Accepted |
+| [0003](0003-implementation-language.md) | Implementation language: Go | Accepted |
+| [0004](0004-declarative-policy-engine.md) | Declarative policy as a pure function | Accepted (clarified by 0006) |
 | [0005](0005-no-sensitive-content-in-audit-log.md) | No sensitive content in the audit log | Accepted |
+| [0006](0006-default-decision-versus-failure-behaviour.md) | Default decision versus failure behaviour | Accepted |
 
 ## Template
 
