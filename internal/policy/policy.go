@@ -38,8 +38,12 @@ type Rule struct {
 // Policy is a declarative set of rules.
 type Policy struct {
 	Version int
-	// Name identifies this policy revision; it is recorded in audit entries.
+	// Name is an optional human label for this policy revision.
 	Name string
+	// Digest is the hex SHA-256 of the policy file the policy was loaded
+	// from. Audit entries record it so that a decision can be tied to the
+	// exact policy text that produced it. Empty for policies built in code.
+	Digest string
 	// Default is the decision when no rule matches. It governs content only.
 	// Internal failures are always Block, regardless of Default (ADR 0006).
 	Default Decision
@@ -53,6 +57,9 @@ func (p Policy) Validate() error {
 	if p.Version != SupportedVersion {
 		errs = append(errs, fmt.Errorf("unsupported policy version %d (want %d)", p.Version, SupportedVersion))
 	}
+	if p.Name != "" && !validToken(p.Name) {
+		errs = append(errs, fmt.Errorf("invalid name %q: %s", p.Name, tokenRule))
+	}
 	if !p.Default.Valid() {
 		errs = append(errs, fmt.Errorf("invalid default decision %v", p.Default))
 	}
@@ -65,8 +72,13 @@ func (p Policy) Validate() error {
 		} else {
 			seen[r.ID] = struct{}{}
 		}
+		if r.ID != "" && !validToken(r.ID) {
+			errs = append(errs, fmt.Errorf("rule %q: invalid id: %s", r.ID, tokenRule))
+		}
 		if r.Detect == "" {
 			errs = append(errs, fmt.Errorf("rule %q: empty detect", r.ID))
+		} else if !validToken(r.Detect) {
+			errs = append(errs, fmt.Errorf("rule %q: invalid detect %q: %s", r.ID, r.Detect, tokenRule))
 		}
 		if !r.Action.Valid() {
 			errs = append(errs, fmt.Errorf("rule %q: invalid action %v", r.ID, r.Action))
@@ -79,4 +91,24 @@ func (p Policy) Validate() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+const tokenRule = "use 1 to 64 characters from a-z, 0-9, '-', '_' or '.', starting with a letter or digit"
+
+// validToken restricts identifiers that end up in audit entries, so that
+// attacker-influenced or malformed text cannot be injected into the log.
+func validToken(s string) bool {
+	if len(s) == 0 || len(s) > 64 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+		case i > 0 && (c == '-' || c == '_' || c == '.'):
+		default:
+			return false
+		}
+	}
+	return true
 }
