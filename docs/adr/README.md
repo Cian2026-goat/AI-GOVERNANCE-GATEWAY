@@ -18,6 +18,7 @@ An ADR records one significant technical decision: its context, the alternatives
 | [0004](0004-declarative-policy-engine.md) | Declarative policy as a pure function | Accepted (clarified by 0006) |
 | [0005](0005-no-sensitive-content-in-audit-log.md) | No sensitive content in the audit log | Accepted |
 | [0006](0006-default-decision-versus-failure-behaviour.md) | Default decision versus failure behaviour | Accepted |
+| [0007](0007-strict-policy-loading.md) | Strict policy loading and the YAML dependency | Accepted |
 
 ## Template
 

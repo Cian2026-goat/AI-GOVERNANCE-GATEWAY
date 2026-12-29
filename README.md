@@ -70,6 +70,7 @@ See [THREAT_MODEL.md](THREAT_MODEL.md) for the full analysis.
 ├── go.mod
 ├── policies.example.yaml
 ├── internal/
+│   ├── config/       Strict policy file loader (ADR 0007)
 │   └── policy/       Policy engine (pure function, ADR 0004)
 ├── docs/
 │   └── adr/          Architecture Decision Records

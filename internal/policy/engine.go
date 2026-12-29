@@ -41,6 +41,15 @@ func (e *Engine) PolicyName() string {
 	return e.policy.Name
 }
 
+// PolicyDigest returns the digest of the loaded policy file, or "" for a nil
+// engine or a policy that was not loaded from a file.
+func (e *Engine) PolicyDigest() string {
+	if e == nil {
+		return ""
+	}
+	return e.policy.Digest
+}
+
 // Evaluate returns the most restrictive decision among all matching rules,
 // or the policy default when none match. It does not modify its input.
 //

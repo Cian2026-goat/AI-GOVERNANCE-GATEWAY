@@ -60,6 +60,12 @@ jobs:
         with:
           go-version: stable
 
+      - name: Module files are tidy and verified
+        run: |
+          go mod verify
+          go mod tidy
+          git diff --exit-code go.mod go.sum || { echo "::error::go.mod or go.sum not tidy: run go mod tidy"; exit 1; }
+
       - name: gofmt
         run: |
           unformatted="$(gofmt -l .)"

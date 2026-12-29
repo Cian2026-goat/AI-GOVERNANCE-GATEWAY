@@ -165,6 +165,18 @@ func TestPolicyName(t *testing.T) {
 	}
 }
 
+func TestPolicyDigest(t *testing.T) {
+	p := examplePolicy()
+	p.Digest = "abc123"
+	if got := mustEngine(t, p).PolicyDigest(); got != "abc123" {
+		t.Errorf("PolicyDigest = %q", got)
+	}
+	var e *Engine
+	if got := e.PolicyDigest(); got != "" {
+		t.Errorf("nil PolicyDigest = %q, want empty", got)
+	}
+}
+
 func TestValidate(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -181,6 +193,12 @@ func TestValidate(t *testing.T) {
 		{"min score above 1", func(p *Policy) { p.Rules[0].MinScore = 1.2 }, "outside [0, 1]"},
 		{"min score negative", func(p *Policy) { p.Rules[0].MinScore = -0.1 }, "outside [0, 1]"},
 		{"min score NaN", func(p *Policy) { p.Rules[0].MinScore = math.NaN() }, "outside [0, 1]"},
+		{"rule id with uppercase", func(p *Policy) { p.Rules[0].ID = "PII-Email" }, "invalid id"},
+		{"rule id with space", func(p *Policy) { p.Rules[0].ID = "pii email" }, "invalid id"},
+		{"rule id with newline", func(p *Policy) { p.Rules[0].ID = "a\nb" }, "invalid id"},
+		{"rule id too long", func(p *Policy) { p.Rules[0].ID = strings.Repeat("a", 65) }, "invalid id"},
+		{"detect with slash", func(p *Policy) { p.Rules[0].Detect = "a/b" }, "invalid detect"},
+		{"invalid name", func(p *Policy) { p.Name = "Has Space" }, "invalid name"},
 		{"invalid source trust", func(p *Policy) { p.Rules[0].SourceTrust = trust(Trust(7)) }, "invalid source trust"},
 	}
 	for _, tc := range tests {

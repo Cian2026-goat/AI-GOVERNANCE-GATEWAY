@@ -1,7 +1,13 @@
-# Example policy file (design draft, not yet consumed by any code).
+# Example policy file. It is loaded by internal/config and checked by a test,
+# so it must always be valid. Loading is strict: unknown keys, wrong types,
+# duplicate keys, several YAML documents, and anchors or aliases are errors.
 # Evaluation order is fixed. The most restrictive decision wins:
 #   BLOCK > REQUIRE_APPROVAL > REDACT > ALLOW
 version: 1
+
+# Optional label. The loader also records the SHA-256 of this file, which
+# audit entries cite so a decision can be tied to the exact policy text.
+name: example-policy
 
 # Decision when no rule matches (content only). Internal failures are always
 # BLOCK regardless of this setting (see docs/adr/0006).
