@@ -95,6 +95,10 @@ func (p Policy) Validate() error {
 
 const tokenRule = "use 1 to 64 characters from a-z, 0-9, '-', '_' or '.', starting with a letter or digit"
 
+// ValidToken reports whether s is an acceptable identifier: 1 to 64
+// characters from a-z, 0-9, '-', '_' or '.', starting with a letter or digit.
+func ValidToken(s string) bool { return validToken(s) }
+
 // validToken restricts identifiers that end up in audit entries, so that
 // attacker-influenced or malformed text cannot be injected into the log.
 func validToken(s string) bool {

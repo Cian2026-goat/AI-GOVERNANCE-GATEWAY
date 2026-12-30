@@ -49,11 +49,24 @@ See [THREAT_MODEL.md](THREAT_MODEL.md) for the full analysis.
 8. Forward to an allowlisted provider with bounded timeouts.
 9. Response filtering, second audit entry, reply to client.
 
+## Try the audit log
+
+The audit log and its verifier already work on their own. This generates a sample log from the example policy, then verifies it (requires Go):
+
+```
+go run ./cmd/auditctl demo -dir demo-audit
+go run ./cmd/verify-log -log demo-audit/audit.jsonl -checkpoints demo-audit/checkpoints.jsonl -pub demo-audit/audit-signing.pub
+```
+
+Now change one word in `demo-audit/audit.jsonl` (for example a `BLOCK` to `ALLOW`) and run the second command again: it reports the first altered line and exits with status 1.
+
+What the verifier can and cannot prove: without a signed checkpoint it only shows the log is internally consistent. A complete rewrite, or removal of the newest entries, is detected only if a checkpoint published outside the host covers them, and the verifier tells you how many entries lie beyond the last checkpoint. See [ADR 0008](docs/adr/0008-audit-log-format-and-verification.md).
+
 ## Roadmap
 
 | Version | Scope | Status |
 | --- | --- | --- |
-| v0.1 | Auth, policy engine, PII detection and redaction, chained and signed audit log, `verify-log` CLI, base tests | In progress (policy engine core) |
+| v0.1 | Auth, policy engine, PII detection and redaction, chained and signed audit log, `verify-log` CLI, base tests | In progress (policy engine, config loader and audit log done; proxy and detectors next) |
 | v0.2 | Response filtering, shadow mode, evaluation dataset, published benchmarks | Planned |
 | v0.3 | External checkpoint anchoring, key rotation, extended multilingual detection | Planned |
 | v1.0 | Tool gate, human approval, MCP integration, external security review | Planned |
@@ -69,7 +82,12 @@ See [THREAT_MODEL.md](THREAT_MODEL.md) for the full analysis.
 ├── LICENSE
 ├── go.mod
 ├── policies.example.yaml
+├── cmd/
+│   ├── auditctl/     Signing keys, checkpoints, demonstration log
+│   └── verify-log/   Audit log verifier (needs no secret)
 ├── internal/
+│   ├── audit/        Hash-chained, signed audit log (ADR 0002, 0008)
+│   ├── auditcli/     Implementation of the two commands
 │   ├── config/       Strict policy file loader (ADR 0007)
 │   └── policy/       Policy engine (pure function, ADR 0004)
 ├── docs/
