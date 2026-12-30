@@ -19,6 +19,7 @@ An ADR records one significant technical decision: its context, the alternatives
 | [0005](0005-no-sensitive-content-in-audit-log.md) | No sensitive content in the audit log | Accepted |
 | [0006](0006-default-decision-versus-failure-behaviour.md) | Default decision versus failure behaviour | Accepted |
 | [0007](0007-strict-policy-loading.md) | Strict policy loading and the YAML dependency | Accepted |
+| [0008](0008-audit-log-format-and-verification.md) | Audit log format and verification | Accepted |
 
 ## Template
 
