@@ -46,8 +46,8 @@ Out of scope: the LLM providers themselves, the client applications, the host op
 
 | ID | Threat | STRIDE | Control | Test | Status |
 | --- | --- | --- | --- | --- | --- |
-| T1 | PII or secrets sent to the provider | Information disclosure | Detection with validation, redaction, `BLOCK` on secrets | Synthetic corpus: no known PII reaches the mock upstream | Planned |
-| T2 | Detection bypass by encoding (base64, homoglyphs, zero-width characters, fragmentation) | Information disclosure | Normalisation before detection | Encoded variants of each corpus item are still detected | Planned |
+| T1 | PII or secrets sent to the provider | Information disclosure | Validated detectors (cards, IBAN, NIR, email, phone, secrets) and redaction of the original text ([ADR 0009](docs/adr/0009-detection-and-redaction.md)); `BLOCK` on secrets by policy | `internal/detect` tests: positives, false-positive negatives, a small French and English corpus, mutation-checked; the check that nothing reaches a mock upstream needs the proxy | Detectors and redaction done; proxy wiring and larger evaluation corpus planned |
+| T2 | Detection bypass by encoding (base64, homoglyphs, zero-width characters, fragmentation) | Information disclosure | Normalisation before detection and bounded decoding of base64 and percent-encoding ([ADR 0009](docs/adr/0009-detection-and-redaction.md)) | Variants of each value (invisible, fullwidth and Unicode digits, look-alike letters, base64 to two levels, percent-encoding) are still found; limits documented by tests | Core done; NFKC, wider confusables, more encodings and fragmentation across messages planned |
 | T3 | Direct prompt injection | Tampering | Injection detection, policy `BLOCK` | Attack set by family, regression score tracked in CI | Planned |
 | T4 | Indirect injection via documents or tool output | Tampering | Per-source trust labelling, stricter thresholds on untrusted sources | Untrusted-source payloads blocked at lower threshold | Planned |
 | T5 | A filter or engine fails and traffic passes unchecked | Elevation of privilege | Fail-closed default ([ADR 0001](docs/adr/0001-fail-closed-by-default.md)) | Fault injection: kill each detector, request must be blocked | Planned |
@@ -70,7 +70,8 @@ These risks are accepted or only partly mitigated. They are listed so that users
 - **Compromised gateway host.** An attacker controlling the process sees plaintext traffic and can sign forged entries. The gateway reduces blast radius (non-root, no secrets in image) but cannot defend against full host compromise.
 - **Tool and action control.** In v1 the gateway sees tool-call requests in model output but does not execute tools. Real enforcement needs the gateway on the execution path, which is planned for v1.0.
 - **Streaming responses.** Response filtering in streaming mode is deferred to v2 because incremental filtering conflicts with fail-closed semantics.
-- **Language coverage.** Detection quality outside French and English is unmeasured and likely weaker.
+- **Language and format coverage.** Detection quality outside French and English is unmeasured and likely weaker. Phone numbers are recognised only in international form and the French national form; names and postal addresses are not detected; some IBAN lengths must still be checked against the registry (ADR 0009).
+- **Syntactic detection.** A paraphrase, a spelled-out number, "alice at example dot org", or data that is described rather than written is not found. This is a limit of the approach, not a bug to be fixed by more patterns.
 
 ## 7. Maintenance
 
