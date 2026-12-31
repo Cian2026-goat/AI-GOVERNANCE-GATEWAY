@@ -66,7 +66,7 @@ What the verifier can and cannot prove: without a signed checkpoint it only show
 
 | Version | Scope | Status |
 | --- | --- | --- |
-| v0.1 | Auth, policy engine, PII detection and redaction, chained and signed audit log, `verify-log` CLI, base tests | In progress (policy engine, config loader and audit log done; proxy and detectors next) |
+| v0.1 | Auth, policy engine, PII detection and redaction, chained and signed audit log, `verify-log` CLI, base tests | In progress (policy engine, config loader, audit log, detectors and redaction done; proxy next) |
 | v0.2 | Response filtering, shadow mode, evaluation dataset, published benchmarks | Planned |
 | v0.3 | External checkpoint anchoring, key rotation, extended multilingual detection | Planned |
 | v1.0 | Tool gate, human approval, MCP integration, external security review | Planned |
@@ -89,6 +89,7 @@ What the verifier can and cannot prove: without a signed checkpoint it only show
 │   ├── audit/        Hash-chained, signed audit log (ADR 0002, 0008)
 │   ├── auditcli/     Implementation of the two commands
 │   ├── config/       Strict policy file loader (ADR 0007)
+│   ├── detect/       Detectors, normalisation and redaction (ADR 0009)
 │   └── policy/       Policy engine (pure function, ADR 0004)
 ├── docs/
 │   └── adr/          Architecture Decision Records
