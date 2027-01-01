@@ -49,6 +49,46 @@ See [THREAT_MODEL.md](THREAT_MODEL.md) for the full analysis.
 8. Forward to an allowlisted provider with bounded timeouts.
 9. Response filtering, second audit entry, reply to client.
 
+## Try the gateway on your machine
+
+Everything below runs locally. A fake provider stands in for the model and repeats what it receives, so you can see what the gateway let through. Use three terminals in the project folder (PowerShell shown; any shell works with its own syntax for environment variables).
+
+**Terminal 1, the fake provider:**
+
+```
+go run ./cmd/mock-provider
+```
+
+**Terminal 2, the gateway.** First create a client key and the fingerprint key, then start it:
+
+```
+go run ./cmd/gateway newkey -client demo
+```
+
+It prints the API key (give it to the client) and, at the end, a line of the form `demo <fingerprint>`. Save that last line, without the leading spaces, in a file named `demo-keys.txt`. Then:
+
+```
+$env:AIGW_AUDIT_MAC_KEY = (go run ./cmd/gateway newmac 2>$null)
+$env:AIGW_UPSTREAM_API_KEY = "any-value-for-the-fake-provider"
+go run ./cmd/gateway serve -policy examples/local/policies.yaml -keys demo-keys.txt -audit-log demo-gw-audit.jsonl -upstream http://127.0.0.1:9090/v1/chat/completions -insecure-upstream
+```
+
+**Terminal 3, a request** (replace `PASTE_THE_API_KEY`):
+
+```
+$h = @{ Authorization = "Bearer PASTE_THE_API_KEY" }
+$b = '{"model":"demo","messages":[{"role":"user","content":"Write to alice@example.org, card 4111 1111 1111 1111"}]}'
+(Invoke-RestMethod -Uri http://127.0.0.1:8080/v1/chat/completions -Method Post -ContentType "application/json" -Headers $h -Body $b).choices[0].message.content
+```
+
+The answer shows `[EMAIL_1]` and `[CREDIT_CARD_1]`: the provider never saw the real values. Send a request containing an API key (for example `AKIAIOSFODNN7EXAMPLE`) and it is refused with status 403 without reaching the provider. Then check the evidence:
+
+```
+go run ./cmd/verify-log -log demo-gw-audit.jsonl
+```
+
+What the proxy does not do yet is listed in [ADR 0010](docs/adr/0010-request-pipeline.md): provider responses are not filtered, there is no prompt-injection detector, streaming and tool calls are refused, and approval requests are blocked. Do not point it at real data in this state.
+
 ## Try the audit log
 
 The audit log and its verifier already work on their own. This generates a sample log from the example policy, then verifies it (requires Go):
@@ -66,7 +106,7 @@ What the verifier can and cannot prove: without a signed checkpoint it only show
 
 | Version | Scope | Status |
 | --- | --- | --- |
-| v0.1 | Auth, policy engine, PII detection and redaction, chained and signed audit log, `verify-log` CLI, base tests | In progress (policy engine, config loader, audit log, detectors and redaction done; proxy next) |
+| v0.1 | Auth, policy engine, PII detection and redaction, chained and signed audit log, `verify-log` CLI, base tests | In progress: all parts exist and work together locally; still missing for v0.1: response audit, injection detector, deployment documentation |
 | v0.2 | Response filtering, shadow mode, evaluation dataset, published benchmarks | Planned |
 | v0.3 | External checkpoint anchoring, key rotation, extended multilingual detection | Planned |
 | v1.0 | Tool gate, human approval, MCP integration, external security review | Planned |
@@ -82,14 +122,20 @@ What the verifier can and cannot prove: without a signed checkpoint it only show
 ├── LICENSE
 ├── go.mod
 ├── policies.example.yaml
+├── examples/
+│   └── local/        Policy for trying the gateway with the mock provider
 ├── cmd/
 │   ├── auditctl/     Signing keys, checkpoints, demonstration log
+│   ├── gateway/      The proxy (serve) and client key creation
+│   ├── mock-provider/ Fake provider for trying the gateway locally
 │   └── verify-log/   Audit log verifier (needs no secret)
 ├── internal/
 │   ├── audit/        Hash-chained, signed audit log (ADR 0002, 0008)
-│   ├── auditcli/     Implementation of the two commands
+│   ├── auditcli/     Implementation of the audit commands
+│   ├── auth/         Client API keys (fingerprints only)
 │   ├── config/       Strict policy file loader (ADR 0007)
 │   ├── detect/       Detectors, normalisation and redaction (ADR 0009)
+│   ├── gateway/      Request pipeline of the proxy (ADR 0010)
 │   └── policy/       Policy engine (pure function, ADR 0004)
 ├── docs/
 │   └── adr/          Architecture Decision Records

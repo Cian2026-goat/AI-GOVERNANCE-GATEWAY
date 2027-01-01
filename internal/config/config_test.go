@@ -291,6 +291,19 @@ func TestExamplePolicyLoadsAndBehaves(t *testing.T) {
 	}
 }
 
+func TestShippedPoliciesLoad(t *testing.T) {
+	for _, p := range []string{"policies.example.yaml", filepath.Join("examples", "local", "policies.yaml")} {
+		cfg, err := Load(filepath.Join("..", "..", p))
+		if err != nil {
+			t.Errorf("%s does not load: %v", p, err)
+			continue
+		}
+		if _, err := cfg.Engine(); err != nil {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+}
+
 func FuzzParse(f *testing.F) {
 	f.Add([]byte(base))
 	f.Add([]byte(""))

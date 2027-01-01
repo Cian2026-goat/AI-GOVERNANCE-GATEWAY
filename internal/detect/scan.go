@@ -245,7 +245,11 @@ func textual(b []byte, allowCutEnd bool) bool {
 // checked within bounds, which is an error: it could be hiding text.
 func decodeB64Token(tok string, maxToken int, budget *int) (string, error) {
 	if len(tok) > maxToken {
-		prefix := tok[:1024]
+		n := len(tok)
+		if n > 1024 {
+			n = 1024
+		}
+		prefix := tok[:n&^3] // a whole number of base64 quanta
 		if b, ok := rawDecode(prefix); ok && textual(b, true) {
 			return "", ErrTooLarge
 		}
@@ -337,21 +341,30 @@ func (r *Result) Detections(trust policy.Trust) []policy.Detection {
 // Redacted returns the original text with every finding replaced by a typed
 // placeholder such as [EMAIL_1]. Text outside the findings is unchanged.
 func (r *Result) Redacted() string {
-	if len(r.Findings) == 0 {
-		return r.Original
-	}
+	return r.RedactedWhere(func(int) bool { return true })
+}
+
+// RedactedWhere is like Redacted but replaces only the findings for which
+// keep returns true; the argument is the finding's index in r.Findings.
+func (r *Result) RedactedWhere(keep func(i int) bool) string {
 	type span struct {
 		start, end int
 		typ        string
 		score      float64
 	}
 	spans := make([]span, 0, len(r.Findings))
-	for _, f := range r.Findings {
+	for i, f := range r.Findings {
+		if !keep(i) {
+			continue
+		}
 		s, e := r.orig[f.Start], r.orig[f.End]
 		if e < s {
 			e = s
 		}
 		spans = append(spans, span{s, e, f.Type, f.Score})
+	}
+	if len(spans) == 0 {
+		return r.Original
 	}
 	sort.SliceStable(spans, func(a, b int) bool {
 		if spans[a].start != spans[b].start {

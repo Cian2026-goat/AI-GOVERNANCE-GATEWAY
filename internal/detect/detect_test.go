@@ -357,6 +357,13 @@ func TestBoundsFailClosed(t *testing.T) {
 		t.Errorf("token under the limit: %v", err)
 	}
 
+	// The limit may be set below the size of the prefix that is inspected.
+	tiny := NewScanner()
+	tiny.MaxEncodedToken = 20
+	if _, err := tiny.Scan(b64(strings.Repeat("hello world ", 10))); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("tiny limit: %v", err)
+	}
+
 	budget := NewScanner()
 	budget.DecodeBudget = 10
 	if _, err := budget.Scan(b64(strings.Repeat("hello world ", 20))); !errors.Is(err, ErrTooLarge) {
@@ -425,6 +432,20 @@ func TestRedactionIsIdempotent(t *testing.T) {
 		if len(second.Findings) != 0 || second.Redacted() != first {
 			t.Errorf("redaction of %q is not stable:\n first  %q\n second %q (%+v)", in, first, second.Redacted(), second.Findings)
 		}
+	}
+}
+
+func TestRedactedWhereMasksOnlyTheChosenFindings(t *testing.T) {
+	r := scan(t, "a@example.org and 4111 1111 1111 1111 and b@example.org")
+	if len(r.Findings) != 3 {
+		t.Fatalf("findings = %+v", r.Findings)
+	}
+	onlyCards := r.RedactedWhere(func(i int) bool { return r.Findings[i].Type == "credit_card" })
+	if want := "a@example.org and [CREDIT_CARD_1] and b@example.org"; onlyCards != want {
+		t.Errorf("got %q, want %q", onlyCards, want)
+	}
+	if none := r.RedactedWhere(func(int) bool { return false }); none != r.Original {
+		t.Errorf("masking nothing changed the text: %q", none)
 	}
 }
 

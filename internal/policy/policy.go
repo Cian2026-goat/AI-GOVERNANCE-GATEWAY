@@ -62,6 +62,8 @@ func (p Policy) Validate() error {
 	}
 	if !p.Default.Valid() {
 		errs = append(errs, fmt.Errorf("invalid default decision %v", p.Default))
+	} else if p.Default == Redact {
+		errs = append(errs, errors.New("default decision REDACT has nothing to redact: use ALLOW, REQUIRE_APPROVAL or BLOCK"))
 	}
 	seen := make(map[string]struct{}, len(p.Rules))
 	for i, r := range p.Rules {

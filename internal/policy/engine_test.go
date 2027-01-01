@@ -155,6 +155,39 @@ func TestNewCopiesThePolicy(t *testing.T) {
 	}
 }
 
+func TestRedactListsTheMatchingDetections(t *testing.T) {
+	e := mustEngine(t, examplePolicy())
+	dets := []Detection{
+		{Type: "other", Score: 1, SourceTrust: TrustTrusted},         // 0: no rule
+		{Type: "email", Score: 1, SourceTrust: TrustTrusted},         // 1: redact rule
+		{Type: "api_key", Score: 1, SourceTrust: TrustTrusted},       // 2: block rule, not a redact rule
+		{Type: "credit_card", Score: 0.5, SourceTrust: TrustTrusted}, // 3: redact rule
+		{Type: "email", Score: 1, SourceTrust: TrustUntrusted},       // 4: redact rule
+	}
+	got := e.Evaluate(dets)
+	if got.Decision != Block {
+		t.Fatalf("decision = %v, want Block", got.Decision)
+	}
+	if want := []int{1, 3, 4}; !reflect.DeepEqual(got.Redact, want) {
+		t.Errorf("Redact = %v, want %v", got.Redact, want)
+	}
+	if got := e.Evaluate(nil); got.Redact != nil {
+		t.Errorf("Redact = %v for no detections", got.Redact)
+	}
+	var nilEngine *Engine
+	if got := nilEngine.Evaluate(dets); got.Redact != nil {
+		t.Errorf("nil engine must not report detections to redact: %v", got.Redact)
+	}
+}
+
+func TestDefaultRedactIsRejected(t *testing.T) {
+	p := examplePolicy()
+	p.Default = Redact
+	if err := p.Validate(); err == nil || !strings.Contains(err.Error(), "nothing to redact") {
+		t.Errorf("error = %v", err)
+	}
+}
+
 func TestPolicyName(t *testing.T) {
 	if got := mustEngine(t, examplePolicy()).PolicyName(); got != "test-2026-12" {
 		t.Errorf("PolicyName = %q", got)
