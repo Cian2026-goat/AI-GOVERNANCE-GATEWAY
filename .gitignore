@@ -16,8 +16,9 @@ vendor/
 secrets/
 signing-keys/
 
-# Demo output (contains a private key)
+# Demo output (contains keys and logs)
 /demo-audit/
+/demo-*
 
 # Runtime data
 *.log

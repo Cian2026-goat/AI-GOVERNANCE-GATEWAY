@@ -6,7 +6,10 @@ import "math"
 type Result struct {
 	Decision     Decision
 	MatchedRules []string // rule IDs, in policy order
-	Reason       string   // set only when the engine failed closed
+	// Redact lists, in increasing order, the indexes of the detections that
+	// matched a rule whose action is Redact. The caller masks exactly these.
+	Redact []int
+	Reason string // set only when the engine failed closed
 }
 
 // Engine evaluates detections against a validated, immutable policy.
@@ -63,8 +66,10 @@ func (e *Engine) Evaluate(dets []Detection) Result {
 	}
 	res := Result{Decision: e.policy.Default}
 	matched := false
+	redact := map[int]struct{}{}
 	for _, r := range e.policy.Rules {
-		if !ruleMatches(r, dets) {
+		idx := matchingDetections(r, dets)
+		if len(idx) == 0 {
 			continue
 		}
 		res.MatchedRules = append(res.MatchedRules, r.ID)
@@ -72,12 +77,24 @@ func (e *Engine) Evaluate(dets []Detection) Result {
 			res.Decision = r.Action
 		}
 		matched = true
+		if r.Action == Redact {
+			for _, i := range idx {
+				redact[i] = struct{}{}
+			}
+		}
+	}
+	for i := range dets {
+		if _, ok := redact[i]; ok {
+			res.Redact = append(res.Redact, i)
+		}
 	}
 	return res
 }
 
-func ruleMatches(r Rule, dets []Detection) bool {
-	for _, d := range dets {
+// matchingDetections returns the indexes of the detections that match r.
+func matchingDetections(r Rule, dets []Detection) []int {
+	var out []int
+	for i, d := range dets {
 		if d.Type != r.Detect {
 			continue
 		}
@@ -87,9 +104,9 @@ func ruleMatches(r Rule, dets []Detection) bool {
 		if r.SourceTrust != nil && *r.SourceTrust != d.SourceTrust {
 			continue
 		}
-		return true
+		out = append(out, i)
 	}
-	return false
+	return out
 }
 
 func effectiveScore(s float64) float64 {

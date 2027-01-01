@@ -21,6 +21,7 @@ An ADR records one significant technical decision: its context, the alternatives
 | [0007](0007-strict-policy-loading.md) | Strict policy loading and the YAML dependency | Accepted |
 | [0008](0008-audit-log-format-and-verification.md) | Audit log format and verification | Accepted |
 | [0009](0009-detection-and-redaction.md) | Detection and redaction | Accepted |
+| [0010](0010-request-pipeline.md) | Request pipeline of the proxy | Accepted |
 
 ## Template
 

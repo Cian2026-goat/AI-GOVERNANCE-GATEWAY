@@ -1,0 +1,38 @@
+# Policy for trying the gateway on your own machine with cmd/mock-provider.
+# It differs from policies.example.yaml only in the egress allowlist: the fake
+# provider runs on 127.0.0.1. Never use this file in production.
+version: 1
+name: local-demo
+default_decision: ALLOW
+
+routes:
+  - match: /v1/chat/completions
+    mode: enforce
+    on_internal_error: BLOCK
+
+egress:
+  allowed_hosts:
+    - 127.0.0.1
+
+limits:
+  max_request_bytes: 262144
+  max_messages: 64
+  rate_per_client_per_minute: 60
+  upstream_timeout_seconds: 30
+
+rules:
+  - id: pii-email
+    detect: email
+    action: REDACT
+  - id: pii-credit-card
+    detect: credit_card
+    action: REDACT
+  - id: pii-iban
+    detect: iban
+    action: REDACT
+  - id: pii-nir
+    detect: nir
+    action: REDACT
+  - id: secret-api-key
+    detect: api_key
+    action: BLOCK
